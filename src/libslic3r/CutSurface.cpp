@@ -4094,8 +4094,10 @@ void priv::store(const Emboss::IProjection &projection,
 
 bool Slic3r::corefine_test(const std::string &model_path, const std::string &shape_path) {
     priv::CutMesh model, shape;
-    if (!CGAL::IO::read_OFF(model_path, model)) return false;
-    if (!CGAL::IO::read_OFF(shape_path, shape)) return false;
+    std::ifstream model_stream(model_path),
+                  shape_stream(shape_path);
+    if (!CGAL::read_off(model_stream, model)) return false;
+    if (!CGAL::read_off(shape_stream, shape)) return false;
         
     CGAL::Polygon_mesh_processing::corefine(model, shape);
     return true;
