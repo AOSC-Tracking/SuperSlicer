@@ -26,61 +26,14 @@
 
 namespace Slic3r {
 
-#if __APPLE__
 extern "C" bool load_step_internal(const char *path, OCCTResult* res, std::optional<std::pair<double, double>> deflections /*= std::nullopt*/);
-#endif
 
 // Inside deflections pair:
 // * first value is linear deflection
 // * second value is angle deflection
 LoadStepFn get_load_step_fn()
 {
-    static LoadStepFn load_step_fn = nullptr;
-
-#ifndef __APPLE__
-    constexpr const char* fn_name = "load_step_internal";
-#endif
-
-    if (!load_step_fn) {
-        auto libpath = boost::dll::program_location().parent_path();
-#ifdef _WIN32
-        libpath /= "OCCTWrapper.dll";
-        HMODULE module = LoadLibraryW(libpath.wstring().c_str());
-        if (module == NULL)
-            throw Slic3r::RuntimeError("Cannot load OCCTWrapper.dll");
-
-        try {
-            FARPROC farproc = GetProcAddress(module, fn_name);
-            if (! farproc) {
-                DWORD ec = GetLastError();
-                throw Slic3r::RuntimeError(std::string("Cannot load function from OCCTWrapper.dll: ") + fn_name
-                                           + "\n\nError code: " + std::to_string(ec));
-            }
-            load_step_fn = reinterpret_cast<LoadStepFn>(farproc);
-        } catch (const Slic3r::RuntimeError&) {
-            FreeLibrary(module);
-            throw;
-        }
-#elif __APPLE__
-        load_step_fn = &load_step_internal;
-#else
-        libpath /= "OCCTWrapper.so";
-        void *plugin_ptr = dlopen(libpath.c_str(), RTLD_NOW | RTLD_GLOBAL);
-
-        if (plugin_ptr) {
-            load_step_fn = reinterpret_cast<LoadStepFn>(dlsym(plugin_ptr, fn_name));
-            if (!load_step_fn) {
-                dlclose(plugin_ptr);
-                throw Slic3r::RuntimeError(std::string("Cannot load function from OCCTWrapper.so: ") + fn_name
-                                           + "\n\n" + dlerror());
-            }
-        } else {
-            throw Slic3r::RuntimeError(std::string("Cannot load OCCTWrapper.so:\n\n") + dlerror());
-        }
-#endif
-    }
-
-    return load_step_fn;
+    return &load_step_internal;
 }
 
 bool load_step(const char *path, Model *model /*BBS:, ImportStepProgressFn proFn*/, std::optional<std::pair<double, double>> deflections)
