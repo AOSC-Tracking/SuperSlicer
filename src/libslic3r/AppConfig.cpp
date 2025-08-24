@@ -221,7 +221,7 @@ void AppConfig::set_defaults()
             set("color_light", key2color["Gui_color_light"]);
 
         if (get("version_check").empty())
-            set("version_check", "1");
+            set("version_check", "0");
 
         if (get("preset_update").empty())
             set("preset_update", "0");
